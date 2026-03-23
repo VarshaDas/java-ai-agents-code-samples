@@ -6,3 +6,8 @@ target/
 *.class
 *.jar
 *.log
+
+# Python (not part of this project)
+.venv/
+__pycache__/
+*.pyc
