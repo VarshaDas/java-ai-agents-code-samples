@@ -1,14 +1,15 @@
-# Spring AI Chat + RAG Sample for AWS Amazon Bedrock
+# Building Production-Ready AI Agents in Java with Spring AI and Amazon Bedrock
 
-This sample demonstrates how to build a chat application with RAG (Retrieval-Augmented Generation) using [Spring AI](https://spring.io/projects/spring-ai) and [Amazon Bedrock](https://aws.amazon.com/bedrock/). It features streaming chat with conversation memory backed by H2, document retrieval from a Bedrock Knowledge Base, and deployment to [Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore.html).
+> **🚧 Work in Progress** — This repo is under active development. APIs and structure may change.
+
+A reference implementation for building production-ready AI agents in Java using [Spring AI](https://spring.io/projects/spring-ai) and [Amazon Bedrock](https://aws.amazon.com/bedrock/). Features RAG via Bedrock Knowledge Base, tool calling, streaming responses, and persistent conversation memory — powered by Claude Sonnet 4.
 
 ## Tech Stack
 
 - Spring Boot 3.5.0
 - Spring AI 1.1.2 (Bedrock Converse API)
-- Spring AI AgentCore Starter 1.0.0-RC5
-- Model: `apac.anthropic.claude-sonnet-4-20250514-v1:0` (ap-south-1)
-- Amazon Bedrock Knowledge Base for RAG
+- Model: Claude Sonnet 4 via Amazon Bedrock
+- Amazon Bedrock Knowledge Base (RAG)
 - H2 Database (file-based) for chat memory
 - Java 21
 
@@ -18,11 +19,9 @@ This sample demonstrates how to build a chat application with RAG (Retrieval-Aug
 User prompt
     │
     ▼
-┌──────────────────────────────────────────┐
-│  ChatController (local)                  │
-│  — or —                                  │
-│  InvocationService (AgentCore)           │
-└──────────┬───────────────────────────────┘
+┌──────────────────────────────┐
+│  ChatController              │
+└──────────┬───────────────────┘
            ▼
 ┌──────────────────────────────┐
 │  ChatService                 │
@@ -31,8 +30,11 @@ User prompt
 ┌──────────────────────────────┐
 │  ChatClient with Advisors    │
 │  ┌────────────────────────┐  │
-│  │ 1. Memory Advisor      │  │  ← injects last 20 messages from H2
-│  │ 2. RAG Advisor         │  │  ← retrieves top 5 chunks from KB
+│  │ 1. Memory Advisor      │  │  ← last 20 messages from H2
+│  │ 2. RAG Advisor         │  │  ← top 5 chunks from Knowledge Base
+│  └────────────────────────┘  │
+│  ┌────────────────────────┐  │
+│  │ Tools                  │  │  ← DateTimeTool, PricingCalculatorTool
 │  └────────────────────────┘  │
 └──────────┬───────────────────┘
            ▼
@@ -46,24 +48,18 @@ User prompt
 - Java 21+
 - Maven 3.9+
 - AWS account with:
-  - Amazon Bedrock model access enabled in `ap-south-1`
+  - Amazon Bedrock model access enabled in your target region
   - A Bedrock Knowledge Base created and synced with at least one data source
 - AWS credentials configured (via environment variables, `.env` file, or AWS CLI)
-- For AgentCore deployment: [Finch](https://github.com/runfinch/finch) or Docker
 
-## Getting Started (Local)
+## Getting Started
 
 1. Clone the repository
 2. Copy `.env.example` to `.env` and add your AWS credentials:
    ```bash
    cp .env.example .env
    ```
-   Set the following values:
-   ```
-   AWS_ACCESS_KEY_ID=your_access_key_here
-   AWS_SECRET_ACCESS_KEY=your_secret_key_here
-   ```
-3. Update the Knowledge Base ID in `ChatClientConfig.java` if different from the default
+3. Update the Knowledge Base ID in `ChatClientConfig.java` to match your own
 4. Run the application:
    ```bash
    ./mvnw spring-boot:run
@@ -73,7 +69,6 @@ User prompt
 ## API Endpoint
 
 ### Streaming (SSE)
-Returns tokens as they are generated using Server-Sent Events. Every request automatically retrieves relevant context from the Knowledge Base before answering:
 ```bash
 curl -X POST http://localhost:8081/invocations/stream \
   -H "Content-Type: application/json" \
@@ -89,114 +84,52 @@ src/main/
 │   ├── config/
 │   │   └── ChatClientConfig.java    # ChatClient, memory, RAG & vector store setup
 │   ├── controller/
-│   │   └── ChatController.java      # Streaming REST endpoint (local dev)
+│   │   └── ChatController.java      # Streaming REST endpoint
 │   ├── service/
-│   │   ├── ChatService.java         # Chat logic using ChatClient
-│   │   └── InvocationService.java   # AgentCore entry point (@AgentCoreInvocation)
+│   │   └── ChatService.java         # Chat logic using ChatClient
+│   ├── tool/
+│   │   ├── DateTimeTool.java        # Date/time utilities for the model
+│   │   └── PricingCalculatorTool.java # Unicorn rental pricing calculator
 │   └── BedrockApplication.java
 ├── resources/
 │   ├── schema/
 │   │   └── schema-h2db.sql          # Chat memory table DDL
-│   ├── static/
-│   │   ├── index.html               # Chat UI
-│   │   ├── app.js                   # App entry point
-│   │   ├── auth.js                  # Username auth handling
-│   │   ├── chat.js                  # Chat logic & streaming
-│   │   ├── config.js                # Frontend config loader
-│   │   ├── config.json              # Frontend configuration
-│   │   └── styles.css               # UI styles
+│   ├── static/                      # Chat UI (HTML/JS/CSS)
 │   └── application.properties
-├── Dockerfile                       # Multi-stage ARM64 build for AgentCore
-└── deploy-agentcore.sh              # Deployment script
 ```
 
-## RAG — Bedrock Knowledge Base
+## Features
 
-Documents are managed entirely through the Bedrock Knowledge Base (e.g. synced from S3). This application only reads from it — no document upload or deletion is done in code.
+### RAG — Bedrock Knowledge Base
 
-- Vector store is configured manually in `ChatClientConfig` using `BedrockKnowledgeBaseVectorStore`
-- Uses semantic search with top 5 results and a 0.5 similarity threshold
-- The `QuestionAnswerAdvisor` automatically retrieves relevant chunks and injects them into the prompt
+Documents are managed entirely through the Bedrock Knowledge Base (e.g. synced from S3). This agent only reads from it.
 
-To use a different Knowledge Base, update the ID in `ChatClientConfig.vectorStore()`.
+- Uses `BedrockKnowledgeBaseVectorStore` with semantic search (top 5 results, 0.5 similarity threshold)
+- `QuestionAnswerAdvisor` automatically retrieves relevant chunks and injects them into the prompt
+- To use a different Knowledge Base, update the ID in `ChatClientConfig`
 
-## Chat Memory
+### Tool Calling
 
-Conversation history is stored in a file-based H2 database using Spring AI's JDBC chat memory repository. Each user gets their own conversation thread keyed by username.
+The agent can invoke tools during a conversation to perform actions beyond text generation:
 
-- Memory is configured in `ChatClientConfig` using `MessageWindowChatMemory` (last 20 messages)
-- Data persists across server restarts (file-based H2 at `~/chatmemory`)
-- Browse the database at http://localhost:8081/h2-console
-  - JDBC URL: `jdbc:h2:file:~/chatmemory`
-  - Username: `varsha`
-  - Password: `12345`
+- **DateTimeTool** — get current date/time, calculate hours until a future date, resolve relative day references ("this Saturday")
+- **PricingCalculatorTool** — list rental packages, calculate detailed cost breakdowns
 
-## Deploy to Bedrock AgentCore
+### Chat Memory
 
-The app can be deployed to [Amazon Bedrock AgentCore](https://docs.aws.amazon.com/bedrock/latest/userguide/agentcore.html) as a managed agent runtime. The `InvocationService` class handles AgentCore's invocation protocol via the `@AgentCoreInvocation` annotation.
+Conversation history is stored in a file-based H2 database using Spring AI's JDBC chat memory. Each user gets their own conversation thread keyed by username.
 
-### Step 1: Create ECR Repository
-```bash
-aws ecr create-repository --repository-name bedrock-chat-rag --region us-east-1
-```
+- `MessageWindowChatMemory` retains the last 20 messages
+- Data persists across server restarts (file-based H2 at `/tmp/chatmemory`)
+- H2 console available at http://localhost:8081/h2-console (see `application.properties` for credentials)
 
-### Step 2: Login to ECR
-```bash
-aws ecr get-login-password --region us-east-1 \
-  | finch login --username AWS --password-stdin \
-  154121686401.dkr.ecr.us-east-1.amazonaws.com
-```
+## Deploying to Bedrock AgentCore (WIP)
 
-### Step 3: Build & Push ARM64 Image
-```bash
-finch build --platform linux/arm64 \
-  -t 154121686401.dkr.ecr.us-east-1.amazonaws.com/bedrock-chat-rag:agentcore .
-
-finch push 154121686401.dkr.ecr.us-east-1.amazonaws.com/bedrock-chat-rag:agentcore
-```
-
-### Step 4: Create AgentCore Runtime
-```bash
-ACCOUNT_ID=154121686401
-AWS_REGION=us-east-1
-ECR_URI="${ACCOUNT_ID}.dkr.ecr.${AWS_REGION}.amazonaws.com/bedrock-chat-rag"
-ROLE_ARN="arn:aws:iam::${ACCOUNT_ID}:role/bedrock-chat-rag-agentcore-role"
-
-aws bedrock-agentcore-control create-agent-runtime \
-  --agent-runtime-name bedrock-chat-rag \
-  --role-arn "${ROLE_ARN}" \
-  --agent-runtime-artifact "{\"containerConfiguration\":{\"containerUri\":\"${ECR_URI}:agentcore\"}}" \
-  --environment-variables '{
-    "SPRING_AI_BEDROCK_AWS_REGION": "ap-south-1",
-    "SERVER_PORT": "8080"
-  }' \
-  --region ${AWS_REGION} \
-  --no-cli-pager
-```
-
-### Step 5: Wait for Runtime to be Ready
-```bash
-RUNTIME_ID=<runtime_id_from_step_4>
-
-aws bedrock-agentcore-control get-agent-runtime \
-  --agent-runtime-id "${RUNTIME_ID}" \
-  --region us-east-1 \
-  --query 'status' --output text
-```
-Poll until status is `READY` (typically 3-5 minutes).
-
-### Step 6: Test
-```bash
-ENDPOINT=<endpoint_from_get-agent-runtime>
-
-curl -X POST ${ENDPOINT}/invocations \
-  -H "Content-Type: application/json" \
-  -d '{"prompt": "What are the unicorn rental prices?"}' \
-  --no-buffer
-```
-
-> **Note:** You can also use the `deploy-agentcore.sh` script to automate all steps above.
+AgentCore deployment code lives on the [`feature/agentcore-deploy`](../../tree/feature/agentcore-deploy) branch. It adds:
+- `InvocationService.java` — AgentCore invocation handler
+- `Dockerfile` — multi-stage ARM64 build
+- `deploy-agentcore.sh` — automated deployment script
 
 ## License
 
-This library is licensed under the MIT-0 License. See the [LICENSE](LICENSE) file.
+This project is licensed under the MIT-0 License. See the [LICENSE](LICENSE) file.

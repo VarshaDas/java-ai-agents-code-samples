@@ -64,7 +64,7 @@ public class ChatClientConfig {
      */
     @Bean
     public VectorStore vectorStore(BedrockAgentRuntimeClient client) {
-        return BedrockKnowledgeBaseVectorStore.builder(client, "XVN8GUREPH")
+        return BedrockKnowledgeBaseVectorStore.builder(client, "YOUR_KNOWLEDGE_BASE_ID")
                 .topK(5)
                 .similarityThreshold(0.5)
                 .searchType(SearchType.SEMANTIC)
