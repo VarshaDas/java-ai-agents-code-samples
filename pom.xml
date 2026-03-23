@@ -70,15 +70,6 @@
             <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-advisors-vector-store</artifactId>
         </dependency>
-		<!-- ================================ -->
-		<!-- AgentCore - Bedrock Deployment   -->
-		<!-- ================================ -->
-		<!-- Spring AI AgentCore starter for serverless deployment on Bedrock AgentCore -->
-		<dependency>
-			<groupId>org.springaicommunity</groupId>
-			<artifactId>spring-ai-bedrock-agentcore-starter</artifactId>
-			<version>1.0.0-RC5</version>
-		</dependency>
 
 		<!-- ==================== -->
 		<!-- Dev & Test           -->
