@@ -51,12 +51,17 @@ public class ChatController {
 
     private static final String CITY_PROMPT = "Get 5 big cities with their population and most popular food";
 
+    /** Record used by Spring AI to generate a JSON schema and map the model's response. */
     record City(
             String name,
             Integer population,
             @JsonPropertyDescription("Most popular food")
             String food) {}
 
+    /**
+     * Returns city data as free-form text — demonstrates the problem
+     * with unstructured LLM output (unpredictable format, hard to parse).
+     */
     @GetMapping(value = "/unstructured/cities", produces = MediaType.TEXT_PLAIN_VALUE)
     public String getCitiesUnstructured() {
         return chatClientBuilder.build().prompt()
@@ -65,6 +70,10 @@ public class ChatController {
                 .content();
     }
 
+    /**
+     * Returns city data as a typed {@code List<City>} — demonstrates Spring AI's
+     * structured output via JSON schema injection and entity mapping.
+     */
     @GetMapping("/structured/cities")
     public List<City> getCitiesStructured() {
         return chatClientBuilder.build().prompt()

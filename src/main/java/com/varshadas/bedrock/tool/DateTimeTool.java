@@ -10,6 +10,13 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.time.temporal.ChronoUnit;
 
+/**
+ * Tool for date and time operations.
+ *
+ * <p>Gives the model the ability to work with dates and times — something LLMs
+ * cannot do reliably on their own. Supports current time lookup, deadline calculations,
+ * and natural-language day resolution (e.g. "this Saturday").
+ */
 @Component
 public class DateTimeTool {
 
