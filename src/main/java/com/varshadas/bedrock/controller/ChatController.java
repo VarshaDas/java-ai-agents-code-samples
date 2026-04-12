@@ -1,15 +1,14 @@
 package com.varshadas.bedrock.controller;
 
+import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import com.varshadas.bedrock.service.ChatService;
-//import org.springframework.ai.document.Document;
-//import org.springframework.ai.vectorstore.SearchRequest;
-//import org.springframework.ai.vectorstore.VectorStore;
+import org.springframework.ai.chat.client.ChatClient;
+import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 
-//import java.util.List;
-//import java.util.Map;
+import java.util.List;
 
 /**
  * REST controller for chat interactions.
@@ -22,10 +21,11 @@ import reactor.core.publisher.Flux;
 public class ChatController {
 
     private final ChatService chatService;
-//    private final VectorStore vectorStore;
+    private final ChatClient.Builder chatClientBuilder;
 
-    public ChatController(ChatService chatService) {
+    public ChatController(ChatService chatService, ChatClient.Builder chatClientBuilder) {
         this.chatService = chatService;
+        this.chatClientBuilder = chatClientBuilder;
     }
 
     /** Request body for chat invocations. */
@@ -47,15 +47,29 @@ public class ChatController {
         return chatService.chat(request.prompt(), username);
     }
 
-//    /** Debug endpoint — test vector store retrieval directly. */
-//    @GetMapping("/rag/test")
-//    public List<Map<String, Object>> testRag(@RequestParam String query) {
-//        List<Document> results = vectorStore.similaritySearch(
-//                SearchRequest.builder().query(query).topK(5).build());
-//        return results.stream().map(doc -> Map.<String, Object>of(
-//                "content", doc.getText(),
-//                "score", doc.getScore() != null ? doc.getScore() : 0,
-//                "metadata", doc.getMetadata()
-//        )).toList();
-//    }
+    // ── Structured Output Demo: unstructured vs structured contrast ──
+
+    private static final String CITY_PROMPT = "Get 5 big cities with their population and most popular food";
+
+    record City(
+            String name,
+            Integer population,
+            @JsonPropertyDescription("Most popular food")
+            String food) {}
+
+    @GetMapping(value = "/unstructured/cities", produces = MediaType.TEXT_PLAIN_VALUE)
+    public String getCitiesUnstructured() {
+        return chatClientBuilder.build().prompt()
+                .user(CITY_PROMPT + ". Respond in plain text, no markdown.")
+                .call()
+                .content();
+    }
+
+    @GetMapping("/structured/cities")
+    public List<City> getCitiesStructured() {
+        return chatClientBuilder.build().prompt()
+                .user(CITY_PROMPT)
+                .call()
+                .entity(new ParameterizedTypeReference<>() {});
+    }
 }
