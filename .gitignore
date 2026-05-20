@@ -11,3 +11,7 @@ target/
 .venv/
 __pycache__/
 *.pyc
+
+# Personal notes / video scripts
+*-script.txt
+*-queries.txt

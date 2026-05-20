@@ -1,13 +1,11 @@
 package com.varshadas.bedrock.config;
 
-import com.varshadas.bedrock.tool.BookingTool;
-import com.varshadas.bedrock.tool.DateTimeTool;
-import com.varshadas.bedrock.tool.PricingCalculatorTool;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.chat.client.advisor.MessageChatMemoryAdvisor;
 import org.springframework.ai.chat.client.advisor.vectorstore.QuestionAnswerAdvisor;
 import org.springframework.ai.chat.memory.MessageWindowChatMemory;
 import org.springframework.ai.chat.memory.repository.jdbc.JdbcChatMemoryRepository;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.ai.vectorstore.bedrockknowledgebase.BedrockKnowledgeBaseVectorStore;
 import org.springframework.context.annotation.Bean;
@@ -19,17 +17,7 @@ import software.amazon.awssdk.services.bedrockagentruntime.model.SearchType;
 import javax.sql.DataSource;
 
 /**
- * Configuration for the ChatClient with conversation memory and RAG (Retrieval-Augmented Generation).
- *
- * <p>This sets up a single {@link ChatClient} wired with two advisors:
- * <ul>
- *   <li>{@link MessageChatMemoryAdvisor} — persists conversation history in H2 via JDBC</li>
- *   <li>{@link QuestionAnswerAdvisor} — retrieves relevant context from a Bedrock Knowledge Base
- *       before each request, enabling RAG</li>
- * </ul>
- *
- * <p>The Bedrock Knowledge Base is read-only — documents are managed through the
- * Knowledge Base's data source sync process (e.g. S3), not through this application.
+ * Configuration for the ChatClient with conversation memory, RAG, and MCP tools.
  */
 @Configuration
 public class ChatClientConfig {
@@ -39,6 +27,10 @@ public class ChatClientConfig {
             Be friendly, helpful, and concise in your responses.
             Answer questions based on the provided context when available.
             If you don't have information, say I don't know, don't think up.
+            
+            When a user selects a location on the map, use the checkAvailability tool to look up
+            unicorn availability at those coordinates. Present the results in a friendly way,
+            including available packages, estimated arrival time, and suggest next steps like booking.
             """;
 
     @Bean
@@ -58,7 +50,7 @@ public class ChatClientConfig {
     }
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, DataSource dataSource, VectorStore vectorStore, DateTimeTool dateTimeTool, PricingCalculatorTool pricingCalculatorTool, BookingTool bookingTool) {
+    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, DataSource dataSource, VectorStore vectorStore, ToolCallbackProvider mcpTools) {
         var chatMemoryRepository = JdbcChatMemoryRepository.builder()
                 .dataSource(dataSource)
                 .build();
@@ -74,7 +66,7 @@ public class ChatClientConfig {
                         MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         QuestionAnswerAdvisor.builder(vectorStore).build()
                 )
-                .defaultTools(dateTimeTool, pricingCalculatorTool, bookingTool)
+                .defaultToolCallbacks(mcpTools)
                 .build();
     }
 }

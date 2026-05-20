@@ -78,6 +78,14 @@
         </dependency>
 
 		<!-- ==================== -->
+		<!-- MCP Client           -->
+		<!-- ==================== -->
+		<dependency>
+			<groupId>org.springframework.ai</groupId>
+			<artifactId>spring-ai-starter-mcp-client</artifactId>
+		</dependency>
+
+		<!-- ==================== -->
 		<!-- Dev & Test           -->
 		<!-- ==================== -->
 		<dependency>
