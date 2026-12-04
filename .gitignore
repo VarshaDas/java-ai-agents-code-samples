@@ -15,3 +15,10 @@ __pycache__/
 # Personal notes / video scripts
 *-script.txt
 *-queries.txt
+
+# Demo capture artifacts: screenshots, terminal output and saved Jaeger traces (local only, never committed)
+docs/captures/
+docs/*-trace.json
+docs/*.png
+docs/*.txt
+*.har
