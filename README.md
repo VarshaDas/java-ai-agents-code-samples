@@ -17,7 +17,7 @@ A Spring Boot reference implementation of a production-style AI agent, plus a se
 | [Runtime model failover](#runtime-model-failover-circuit-breaker) | Can the user keep getting answers when the primary model fails? | `/demo/chat/resilient` | `scripts/prove-model-fallback.py` |
 | [Input governance](#input-governance-two-layer-guardrail-funnel) | How do you block prompt injection before and at the model? | `/demo/chat/guarded`, `/demo/chat/bedrock-guarded` | `scripts/prove-guardrail.py` |
 
-**3. Observability.** Micrometer Tracing and OpenTelemetry export to Jaeger. The demos add spans and tags under the `harness.*` prefix, so failovers and blocked requests are searchable. See [Observability](#observability-tracing-with-jaeger) and [docs/CAPTURE_RUNBOOK.md](docs/CAPTURE_RUNBOOK.md) for the screenshot and terminal capture guide.
+**3. Observability.** Micrometer Tracing and OpenTelemetry export to Jaeger. The demos add spans and tags under the `harness.*` prefix, so failovers and blocked requests are searchable. See [Observability](#observability-tracing-with-jaeger).
 
 **Status.** The agent and the first three demos have been run and measured. The Bedrock Guardrail in the input-governance demo is created and wired but has not yet been run end to end. See [Known gaps](#known-gaps).
 
@@ -147,7 +147,6 @@ src/main/java/com/varshadas/bedrock/
 src/main/resources/   application.properties, application-mcp.properties, schema/, static/ (chat UI, map, demo page)
 scripts/              prove-silent-retry.py, prove-model-fallback.py, prove-guardrail.py   (standard library only)
 src/test/             unit tests and a context smoke test (no AWS needed)
-docs/                 CAPTURE_RUNBOOK.md             screenshot and terminal capture guide
 .kiro/steering/       project conventions for the Kiro IDE
 ```
 
@@ -276,7 +275,7 @@ python3 scripts/prove-silent-retry.py booking-hardened "Book a ride with code DE
 | Spans marked as error | 0 | 0 |
 | ERROR lines in the app log | 0 | 0 |
 
-The model did **not** loop: it asked the user for a code or gave up after one failure, so there are no retry spans. The silent part is real, though. Nothing a dashboard would alert on (HTTP status, span error flag, log level) shows the failed tool call. Capture steps are in [docs/CAPTURE_RUNBOOK.md](docs/CAPTURE_RUNBOOK.md).
+The model did **not** loop: it asked the user for a code or gave up after one failure, so there are no retry spans. The silent part is real, though. Nothing a dashboard would alert on (HTTP status, span error flag, log level) shows the failed tool call.
 
 **Not built:** a cap on tool calls per turn. Spring AI 1.1.2 and 1.1.8 have no tool call limit API. Only 2.x documents `spring.ai.tools.limits.*`, so adding those properties here would be silently ignored.
 
@@ -403,9 +402,6 @@ Dependencies: `spring-boot-starter-actuator`, `micrometer-tracing-bridge-otel`, 
      -d '{"prompt": "Use your tools: list the available rental packages, and tell me the current date and time in UTC."}'
    ```
 4. Open http://localhost:16686, choose service `unicorn-chat-agent`, operation `http post /invocations/stream`, and click **Find Traces**.
-
-### Capturing the Silent Dashboard Failure
-For the step-by-step screenshot and terminal capture guide (booking-naive vs. booking-hardened, Jaeger searches, span tags, log check and trace backup), see [docs/CAPTURE_RUNBOOK.md](docs/CAPTURE_RUNBOOK.md). The proof script is `scripts/prove-silent-retry.py`.
 
 ### What the trace shows
 
