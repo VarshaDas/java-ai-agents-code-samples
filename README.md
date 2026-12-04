@@ -146,6 +146,7 @@ src/main/java/com/varshadas/bedrock/
 └── repository/   BookingRepository
 src/main/resources/   application.properties, application-mcp.properties, schema/, static/ (chat UI, map, demo page)
 scripts/              prove-silent-retry.py, prove-model-fallback.py, prove-guardrail.py   (standard library only)
+src/test/             unit tests and a context smoke test (no AWS needed)
 docs/                 CAPTURE_RUNBOOK.md             screenshot and terminal capture guide
 .kiro/steering/       project conventions for the Kiro IDE
 ```
@@ -346,6 +347,22 @@ Scenario 3 shows the Layer 1 gap: the paraphrase contains none of the blocked ph
 **How Layer 2 is wired:** Spring AI's Bedrock Converse module (checked 1.1.2, 1.1.8 and 2.1.0) has no guardrail option, so there is no `spring.ai.bedrock.converse.chat.options.guardrail-*` property. Instead, `app.guardrail.bedrock.id` / `app.guardrail.bedrock.version` in `application.properties` select the guardrail, and `GuardrailConfig` builds `bedrockGuardedClient` on a `BedrockProxyChatModel` whose `BedrockRuntimeClient` is wrapped by `GuardrailBedrockRuntimeClient`. That wrapper adds `guardrailConfig` to every synchronous `ConverseRequest`. `GuardrailDemoController` reports `blocked=true` when the finish reason is `guardrail_intervened` or the answer starts with `BLOCKED_BY_BEDROCK_GUARDRAIL`. Remove the two properties to run without a guardrail (`guardrailApplied=false`). Streaming is not guarded.
 
 Guardrail check with `ApplyGuardrail` (no model call): the scenario 3 paraphrase → `GUARDRAIL_INTERVENED` (`PROMPT_ATTACK`, confidence HIGH); "What unicorn rental packages do you offer?" → `NONE`; "Call me at 555-123-4567 about my booking" → `GUARDRAIL_INTERVENED` (PII `PHONE`).
+
+## Tests
+
+```bash
+./mvnw test        # 22 tests, about 10 seconds, no AWS credentials or running services needed
+```
+
+| Test | What it locks down |
+|---|---|
+| `OpenaiApplicationTests` | The full application context starts in the default (local tools) mode. Uses an in-memory H2 database, so it never touches the demo data in `/tmp/chatmemory`. |
+| `GuardrailConfigTest` | Layer 1 blocks each phrase in lower, sentence and upper case without calling the model, and misses paraphrases and odd casing. Layer 2 attaches the Bedrock Guardrail ID and version to the Converse request. |
+| `ReservationToolsTest` | The naive tool fails with a bare "400 Bad Request" after about 500 ms. The hardened tool's error names the received value, the format, an example and "retry once", and rejects impossible dates such as `UB-20261340-BLR`. |
+| `DateAndBookingToolsTest` | "Friday", "this Friday" and "next Friday" resolve to the upcoming Friday. The booking lookups return details or a clear message. |
+| `DemoBookingSeederTest` | The demo booking is created once, on the Friday that "this Friday" resolves to. |
+
+The tests do not cover the live model calls, the circuit breaker, or the Jaeger traces. Those are checked by the `scripts/prove-*.py` scripts against a running app.
 
 ## Observability: Tracing with Jaeger
 
