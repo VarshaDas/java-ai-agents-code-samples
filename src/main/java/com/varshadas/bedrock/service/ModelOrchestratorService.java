@@ -65,6 +65,18 @@ public class ModelOrchestratorService {
 
     @CircuitBreaker(name = CIRCUIT_BREAKER, fallbackMethod = "callSecondaryModel")
     public ModelResult callPrimaryModel(String prompt, boolean simulateOutage) {
+        return observedPrimaryCall(prompt, simulateOutage);
+    }
+
+    /**
+     * Demo contrast: the same primary call and simulated outage, but no circuit breaker and no fallback,
+     * so a failure reaches the caller. It does not touch the {@code modelService} circuit.
+     */
+    public ModelResult callPrimaryWithoutFallback(String prompt, boolean simulateOutage) {
+        return observedPrimaryCall(prompt, simulateOutage);
+    }
+
+    private ModelResult observedPrimaryCall(String prompt, boolean simulateOutage) {
         return Observation.createNotStarted("harness.model.primary", observationRegistry)
                 .lowCardinalityKeyValue("harness.model", primaryModel)
                 .lowCardinalityKeyValue("harness.simulate_outage", String.valueOf(simulateOutage))

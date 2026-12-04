@@ -110,7 +110,7 @@ By default the app uses its local tools (`app.tools.mode=local`). To use the MCP
 | `GET /unstructured/cities`, `GET /structured/cities` | Structured-output demo (plain text vs. a typed JSON array) |
 | `POST /demo/chat/all-tools`, `POST /demo/chat/tst`, `GET /demo/token-comparison` | Tool overload and Tool Search |
 | `POST /demo/chat/booking-naive`, `POST /demo/chat/booking-hardened` | Silent retry loop |
-| `POST /demo/chat/resilient`, `GET /demo/chat/resilient/circuit`, `POST /demo/chat/resilient/circuit/reset` | Model failover (header `X-Simulate-Outage: true` fails the primary; the reset is demo-only) |
+| `POST /demo/chat/resilient`, `POST /demo/chat/resilient/no-fallback`, `GET /demo/chat/resilient/circuit`, `POST /demo/chat/resilient/circuit/reset` | Model failover (header `X-Simulate-Outage: true` fails the primary; `no-fallback` is the same call without a fallback and returns HTTP 503; the reset is demo-only) |
 | `POST /demo/chat/guarded`, `POST /demo/chat/bedrock-guarded` | Input governance, Layer 1 and Layer 2 |
 
 ```bash
@@ -297,6 +297,10 @@ curl -s -X POST localhost:8081/demo/chat/resilient -H "Content-Type: application
 
 # Simulated outage → secondary-fallback, still HTTP 200
 curl -s -X POST localhost:8081/demo/chat/resilient -H "Content-Type: application/json" -H "X-Simulate-Outage: true" \
+  -d '{"message":"In one sentence, why should an app have a fallback AI model?"}'
+
+# The same outage with no fallback: HTTP 503 {"error":"model_unavailable",...}
+curl -s -X POST localhost:8081/demo/chat/resilient/no-fallback -H "Content-Type: application/json" -H "X-Simulate-Outage: true" \
   -d '{"message":"In one sentence, why should an app have a fallback AI model?"}'
 
 # All three steps with Jaeger links and a verdict (resets the circuit first)
