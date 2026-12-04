@@ -85,6 +85,55 @@
 			<artifactId>spring-ai-starter-mcp-client</artifactId>
 		</dependency>
 
+		<!-- ================================== -->
+		<!-- Tool Search Tool (Dynamic Discovery) -->
+		<!-- ================================== -->
+		<!-- v1.0.x is Spring AI 1.1.x / Spring Boot 3 compatible -->
+		<dependency>
+			<groupId>org.springaicommunity</groupId>
+			<artifactId>tool-search-tool</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+		<!-- Lucene keyword-based tool searcher -->
+		<dependency>
+			<groupId>org.springaicommunity</groupId>
+			<artifactId>tool-searcher-lucene</artifactId>
+			<version>1.0.1</version>
+		</dependency>
+
+		<!-- ================================== -->
+		<!-- Observability (OpenTelemetry -> OTLP) -->
+		<!-- ================================== -->
+		<!-- Provides ObservationRegistry; Spring AI chat/tool observations are recorded against it -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-actuator</artifactId>
+		</dependency>
+		<!-- Bridges Micrometer observations to OpenTelemetry spans -->
+		<dependency>
+			<groupId>io.micrometer</groupId>
+			<artifactId>micrometer-tracing-bridge-otel</artifactId>
+		</dependency>
+		<!-- Exports spans over OTLP (HTTP) -->
+		<dependency>
+			<groupId>io.opentelemetry</groupId>
+			<artifactId>opentelemetry-exporter-otlp</artifactId>
+		</dependency>
+		<!-- ================================== -->
+		<!-- Resilience (model failover demo)   -->
+		<!-- ================================== -->
+		<!-- @CircuitBreaker annotation support; the spring-boot3 module targets Spring Boot 3.x -->
+		<dependency>
+			<groupId>io.github.resilience4j</groupId>
+			<artifactId>resilience4j-spring-boot3</artifactId>
+			<version>2.4.0</version>
+		</dependency>
+		<!-- Required for Resilience4j's annotation aspects (version managed by the Boot parent) -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-aop</artifactId>
+		</dependency>
+
 		<!-- ==================== -->
 		<!-- Dev & Test           -->
 		<!-- ==================== -->
