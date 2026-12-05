@@ -15,7 +15,7 @@ AWS_PROFILE=<profile> ./mvnw spring-boot:run
 
 - Chat UI: http://localhost:8081
 - AWS credentials come from the default credential chain (SSO profile, environment variables, ...). No keys are stored in the project. For a profile created by `aws login`, first run `eval "$(aws configure export-credentials --profile <profile> --format env)"`.
-- Set your own Knowledge Base ID in `ChatClientConfig.java`.
+- Copy `.env.example` to `.env` (git-ignored) and set `KNOWLEDGE_BASE_ID`. Optionally set `BEDROCK_GUARDRAIL_ID` for the Layer 2 guardrail demo.
 - Tools run locally by default. To use an MCP tool server on port 8083, start it and run with `SPRING_PROFILES_ACTIVE=mcp`.
 
 ## Demos
@@ -47,7 +47,7 @@ The main chat endpoint is `POST /invocations/stream` (SSE; the `Authorization` h
 ## Notes
 
 - The `/demo` endpoints are for demos only: no authentication, open CORS, and some inject faults.
-- The Bedrock guardrail is set with `app.guardrail.bedrock.id` and `app.guardrail.bedrock.version`. Create your own guardrail and change both, or remove both to run that endpoint without one.
+- Layer 2 uses your own Bedrock Guardrail (`BEDROCK_GUARDRAIL_ID`, `BEDROCK_GUARDRAIL_VERSION`). Leave the ID empty to run that endpoint without one.
 - Spring AI 1.1.x has no tool call limit, so the demos do not cap tool calls.
 
 ## License
