@@ -17,7 +17,7 @@ import software.amazon.awssdk.services.bedrockagentruntime.model.SearchType;
 import javax.sql.DataSource;
 
 /**
- * Configuration for the ChatClient with conversation memory, RAG, and MCP tools.
+ * Configuration for the ChatClient with conversation memory, RAG, and tools (local or MCP, see {@link UnicornToolsConfig}).
  */
 @Configuration
 public class ChatClientConfig {
@@ -50,7 +50,7 @@ public class ChatClientConfig {
     }
 
     @Bean
-    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, DataSource dataSource, VectorStore vectorStore, ToolCallbackProvider mcpTools) {
+    public ChatClient chatClient(ChatClient.Builder chatClientBuilder, DataSource dataSource, VectorStore vectorStore, ToolCallbackProvider unicornTools) {
         var chatMemoryRepository = JdbcChatMemoryRepository.builder()
                 .dataSource(dataSource)
                 .build();
@@ -66,7 +66,7 @@ public class ChatClientConfig {
                         MessageChatMemoryAdvisor.builder(chatMemory).build(),
                         QuestionAnswerAdvisor.builder(vectorStore).build()
                 )
-                .defaultToolCallbacks(mcpTools)
+                .defaultToolCallbacks(unicornTools)
                 .build();
     }
 }

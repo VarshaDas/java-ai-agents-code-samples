@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Tool Search Tool Demo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      min-height: 100vh;
+      padding: 2rem;
+    }
+
+    h1 {
+      text-align: center;
+      font-size: 1.8rem;
+      margin-bottom: 0.4rem;
+      color: #f8fafc;
+    }
+
+    .subtitle {
+      text-align: center;
+      color: #94a3b8;
+      margin-bottom: 2rem;
+      font-size: 0.95rem;
+    }
+
+    .run-btn {
+      display: block;
+      margin: 0 auto 2.5rem;
+      padding: 0.8rem 2.5rem;
+      font-size: 1rem;
+      font-weight: 600;
+      background: #6366f1;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    .run-btn:hover { background: #4f46e5; }
+    .run-btn:disabled { background: #475569; cursor: not-allowed; }
+
+    .prompt-box {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 1rem 1.2rem;
+      margin-bottom: 2rem;
+      font-size: 0.9rem;
+      color: #94a3b8;
+    }
+    .prompt-box strong { color: #e2e8f0; }
+
+    /* ── Comparison grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+
+    .card {
+      background: #1e293b;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 1rem 1.2rem;
+      font-weight: 700;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .card.before .card-header { background: #7f1d1d; color: #fca5a5; }
+    .card.after  .card-header { background: #14532d; color: #86efac; }
+
+    .card-body { padding: 1.2rem; }
+
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.5rem 0;
+      border-bottom: 1px solid #1e293b;
+      font-size: 0.9rem;
+    }
+    .stat-row:last-of-type { border-bottom: none; }
+    .stat-label { color: #94a3b8; }
+    .stat-value { font-weight: 700; font-size: 1rem; color: #f1f5f9; }
+
+    .stat-value.highlight { color: #f87171; }   /* bad — big number */
+    .stat-value.good      { color: #4ade80; }   /* good — small number */
+
+    .llm-calls {
+      margin-top: 1rem;
+      padding: 0.6rem 1rem;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      text-align: center;
+    }
+    .card.before .llm-calls { background: #1c1917; color: #a8a29e; }
+    .card.after  .llm-calls { background: #0f2818; color: #6ee7b7; }
+
+    .answer-box {
+      margin-top: 1rem;
+      background: #0f172a;
+      border-radius: 6px;
+      padding: 0.8rem 1rem;
+      font-size: 0.82rem;
+      color: #94a3b8;
+      line-height: 1.6;
+      max-height: 140px;
+      overflow-y: auto;
+    }
+    .answer-label {
+      font-size: 0.75rem;
+      color: #475569;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 0.4rem;
+    }
+
+    /* ── Savings banner ── */
+    .savings-banner {
+      background: linear-gradient(135deg, #14532d, #1e3a5f);
+      border: 1px solid #22c55e;
+      border-radius: 12px;
+      padding: 1.5rem 2rem;
+      text-align: center;
+      display: none;
+    }
+    .savings-banner .big-number {
+      font-size: 3.5rem;
+      font-weight: 800;
+      color: #4ade80;
+      line-height: 1;
+    }
+    .savings-banner .caption {
+      font-size: 1rem;
+      color: #86efac;
+      margin-top: 0.4rem;
+    }
+    .savings-banner .note {
+      font-size: 0.8rem;
+      color: #4b5563;
+      margin-top: 0.6rem;
+    }
+
+    /* ── Loading spinner ── */
+    .loading {
+      text-align: center;
+      padding: 3rem;
+      color: #64748b;
+      display: none;
+    }
+    .spinner {
+      display: inline-block;
+      width: 2rem;
+      height: 2rem;
+      border: 3px solid #334155;
+      border-top-color: #6366f1;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin-bottom: 0.8rem;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .error-box {
+      background: #450a0a;
+      border: 1px solid #dc2626;
+      border-radius: 8px;
+      padding: 1rem;
+      color: #fca5a5;
+      display: none;
+      margin-bottom: 1rem;
+    }
+
+    /* ── Token bar visual ── */
+    .token-bar-wrap { margin-top: 0.8rem; }
+    .token-bar-label { font-size: 0.75rem; color: #64748b; margin-bottom: 0.3rem; }
+    .token-bar-track {
+      background: #0f172a;
+      border-radius: 4px;
+      height: 10px;
+      overflow: hidden;
+    }
+    .token-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+      transition: width 0.8s ease;
+    }
+    .card.before .token-bar-fill { background: #ef4444; }
+    .card.after  .token-bar-fill { background: #22c55e; }
+  </style>
+</head>
+<body>
+
+  <h1>🦄 Tool Search Tool Demo</h1>
+  <p class="subtitle">
+    Same prompt · Same model · Same 26 tools registered — but how many tokens does each approach use?
+  </p>
+
+  <button class="run-btn" id="runBtn" onclick="runComparison()">▶ Run Comparison</button>
+
+  <div class="error-box" id="errorBox"></div>
+
+  <div class="loading" id="loading">
+    <div class="spinner"></div>
+    <div>Running both approaches against Bedrock… this takes ~10–20s</div>
+  </div>
+
+  <div id="results" style="display:none">
+
+    <div class="prompt-box" id="promptBox"></div>
+
+    <div class="grid">
+
+      <!-- BEFORE -->
+      <div class="card before">
+        <div class="card-header">❌ Before — All Tools Upfront</div>
+        <div class="card-body">
+          <div class="stat-row">
+            <span class="stat-label">Prompt tokens</span>
+            <span class="stat-value highlight" id="before-prompt">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Completion tokens</span>
+            <span class="stat-value" id="before-completion">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Total tokens</span>
+            <span class="stat-value highlight" id="before-total">—</span>
+          </div>
+
+          <div class="token-bar-wrap">
+            <div class="token-bar-label">Token usage (relative)</div>
+            <div class="token-bar-track">
+              <div class="token-bar-fill" id="before-bar" style="width:100%"></div>
+            </div>
+          </div>
+
+          <div class="llm-calls" id="before-calls">— LLM call(s)</div>
+
+          <div class="answer-label" style="margin-top:1rem">Answer</div>
+          <div class="answer-box" id="before-answer"></div>
+        </div>
+      </div>
+
+      <!-- AFTER -->
+      <div class="card after">
+        <div class="card-header">✅ After — Tool Search Tool</div>
+        <div class="card-body">
+          <div class="stat-row">
+            <span class="stat-label">Prompt tokens</span>
+            <span class="stat-value good" id="after-prompt">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Completion tokens</span>
+            <span class="stat-value" id="after-completion">—</span>
+          </div>
+          <div class="stat-row">
+            <span class="stat-label">Total tokens</span>
+            <span class="stat-value good" id="after-total">—</span>
+          </div>
+
+          <div class="token-bar-wrap">
+            <div class="token-bar-label">Token usage (relative)</div>
+            <div class="token-bar-track">
+              <div class="token-bar-fill" id="after-bar" style="width:0%"></div>
+            </div>
+          </div>
+
+          <div class="llm-calls" id="after-calls">— LLM call(s)</div>
+
+          <div class="answer-label" style="margin-top:1rem">Answer</div>
+          <div class="answer-box" id="after-answer"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Savings banner -->
+    <div class="savings-banner" id="savingsBanner">
+      <div class="big-number" id="savingsNumber">—%</div>
+      <div class="caption">fewer tokens with Tool Search Tool</div>
+      <div class="note">Same answer · More LLM calls · Massively lower token cost</div>
+    </div>
+
+  </div>
+
+  <script>
+    async function runComparison() {
+      const btn = document.getElementById('runBtn');
+      const loading = document.getElementById('loading');
+      const results = document.getElementById('results');
+      const errorBox = document.getElementById('errorBox');
+
+      btn.disabled = true;
+      btn.textContent = '⏳ Running…';
+      loading.style.display = 'block';
+      results.style.display = 'none';
+      errorBox.style.display = 'none';
+
+      try {
+        const res = await fetch('/demo/token-comparison');
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${await res.text()}`);
+        const data = await res.json();
+
+        // Prompt
+        document.getElementById('promptBox').innerHTML =
+          `<strong>Prompt sent to both:</strong> "${data.prompt}"`;
+
+        const before = data.withAllTools;
+        const after  = data.withToolSearchTool;
+        const maxTokens = Math.max(before.totalTokens, after.totalTokens);
+
+        // Before
+        document.getElementById('before-prompt').textContent     = before.promptTokens.toLocaleString();
+        document.getElementById('before-completion').textContent = before.completionTokens.toLocaleString();
+        document.getElementById('before-total').textContent      = before.totalTokens.toLocaleString();
+        document.getElementById('before-calls').textContent      = `${before.llmCalls} LLM call(s) — all 26 tool defs sent every time`;
+        document.getElementById('before-answer').textContent     = before.answer;
+        document.getElementById('before-bar').style.width        = '100%';
+
+        // After
+        document.getElementById('after-prompt').textContent      = after.promptTokens.toLocaleString();
+        document.getElementById('after-completion').textContent  = after.completionTokens.toLocaleString();
+        document.getElementById('after-total').textContent       = after.totalTokens.toLocaleString();
+        document.getElementById('after-calls').textContent       = `${after.llmCalls} LLM call(s) — tools discovered on-demand`;
+        document.getElementById('after-answer').textContent      = after.answer;
+        const afterPct = Math.round((after.totalTokens / maxTokens) * 100);
+        document.getElementById('after-bar').style.width         = afterPct + '%';
+
+        // Savings banner
+        const banner = document.getElementById('savingsBanner');
+        document.getElementById('savingsNumber').textContent = data.tokenSavingsPercent + '%';
+        banner.style.display = 'block';
+
+        results.style.display = 'block';
+
+      } catch (err) {
+        errorBox.textContent = 'Error: ' + err.message;
+        errorBox.style.display = 'block';
+      } finally {
+        loading.style.display = 'none';
+        btn.disabled = false;
+        btn.textContent = '▶ Run Again';
+      }
+    }
+  </script>
+
+</body>
+</html>

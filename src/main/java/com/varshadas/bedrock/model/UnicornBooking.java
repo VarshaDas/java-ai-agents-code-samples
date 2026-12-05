@@ -31,6 +31,11 @@ public class UnicornBooking {
     private int duration;
 
     private boolean includeInsurance;
+    @Column(length = 20)
+    private String status = "CONFIRMED";
+    /** Legacy booking code (UB-YYYYMMDD-CITY), set only by the retry-loop demo tools. */
+    @Column(length = 20)
+    private String bookingCode;
 
     @Column(updatable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -45,11 +50,17 @@ public class UnicornBooking {
         this.includeInsurance = includeInsurance;
     }
 
+    public UnicornBooking(String bookingCode, String customerName, LocalDate bookingDate) {
+        this(customerName, "SPARKLE", bookingDate, 1, false);
+        this.bookingCode = bookingCode;
+    }
     public Long getId() { return id; }
     public String getCustomerName() { return customerName; }
     public String getPackageName() { return packageName; }
     public LocalDate getBookingDate() { return bookingDate; }
     public int getDuration() { return duration; }
     public boolean isIncludeInsurance() { return includeInsurance; }
+    public String getBookingCode() { return bookingCode; }
+    public String getStatus() { return status == null ? "CONFIRMED" : status; }
     public LocalDateTime getCreatedAt() { return createdAt; }
 }

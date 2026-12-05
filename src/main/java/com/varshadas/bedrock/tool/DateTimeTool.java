@@ -35,14 +35,19 @@ public class DateTimeTool {
         return "%d hours from now (cancellation policy: full refund if 48+ hrs, 50%% refund if 24-48 hrs, no refund under 24 hrs)".formatted(hours);
     }
 
-    @Tool(description = "Get the date for a relative day reference like 'this Saturday', 'next Friday', 'tomorrow'.")
-    public String resolveRelativeDate(@ToolParam(description = "Day of week to resolve, e.g. Saturday, Friday, tomorrow") String dayReference) {
+    @Tool(description = """
+            Convert a relative day such as "this Friday", "next Saturday" or "tomorrow" into a calendar date (YYYY-MM-DD).
+            Call this first whenever a booking, trip or rental question mentions a weekday or relative day,
+            then pass the date to the booking lookup.""")
+    public String resolveRelativeDate(@ToolParam(description = "Day reference to resolve, e.g. Friday, this Friday, next Saturday, tomorrow, today") String dayReference) {
         LocalDate today = LocalDate.now();
-        if (dayReference.equalsIgnoreCase("today")) return today.toString();
-        if (dayReference.equalsIgnoreCase("tomorrow")) return today.plusDays(1).toString();
+        // "this Friday", "next Friday" and "Friday" all resolve to the upcoming Friday
+        String day = dayReference.trim().replaceFirst("(?i)^(this|next|coming)\\s+", "");
+        if (day.equalsIgnoreCase("today")) return today.toString();
+        if (day.equalsIgnoreCase("tomorrow")) return today.plusDays(1).toString();
 
         try {
-            var targetDay = java.time.DayOfWeek.valueOf(dayReference.toUpperCase());
+            var targetDay = java.time.DayOfWeek.valueOf(day.toUpperCase());
             LocalDate next = today.with(java.time.temporal.TemporalAdjusters.next(targetDay));
             return "%s is %s".formatted(dayReference, next);
         } catch (IllegalArgumentException e) {
