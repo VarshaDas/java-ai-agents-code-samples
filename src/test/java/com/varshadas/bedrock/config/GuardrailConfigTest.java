@@ -77,7 +77,7 @@ class GuardrailConfigTest {
         var delegate = mock(BedrockRuntimeClient.class);
         var response = ConverseResponse.builder().build();
         when(delegate.converse(any(ConverseRequest.class))).thenReturn(response);
-        var guarded = new GuardrailBedrockRuntimeClient(delegate, "h2os4tpxg5dj", "1");
+        var guarded = new GuardrailBedrockRuntimeClient(delegate, "test-guardrail-id", "1");
 
         var returned = guarded.converse(ConverseRequest.builder().modelId("some-model").build());
 
@@ -85,7 +85,7 @@ class GuardrailConfigTest {
         verify(delegate).converse(sent.capture());
         assertThat(returned).isSameAs(response);
         assertThat(sent.getValue().modelId()).isEqualTo("some-model");
-        assertThat(sent.getValue().guardrailConfig().guardrailIdentifier()).isEqualTo("h2os4tpxg5dj");
+        assertThat(sent.getValue().guardrailConfig().guardrailIdentifier()).isEqualTo("test-guardrail-id");
         assertThat(sent.getValue().guardrailConfig().guardrailVersion()).isEqualTo("1");
         assertThat(sent.getValue().guardrailConfig().traceAsString()).isEqualTo("enabled");
     }
@@ -94,6 +94,6 @@ class GuardrailConfigTest {
     void layer2IsOffUntilAGuardrailIdIsConfigured() {
         assertThat(new GuardrailConfig.BedrockGuardrailSettings("", "DRAFT").enabled()).isFalse();
         assertThat(new GuardrailConfig.BedrockGuardrailSettings(null, "1").enabled()).isFalse();
-        assertThat(new GuardrailConfig.BedrockGuardrailSettings("h2os4tpxg5dj", "1").enabled()).isTrue();
+        assertThat(new GuardrailConfig.BedrockGuardrailSettings("test-guardrail-id", "1").enabled()).isTrue();
     }
 }
